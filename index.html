@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Joc: Les Parts de la Casa</title>
+    <style>
+        :root {
+            --bg-color: #fdfcf0;
+            --primary: #b4e4ff;
+            --secondary: #ffcfd2;
+            --accent: #d0f4de;
+            --text: #555;
+            --correct: #a2d5ab;
+            --incorrect: #f1a7a7;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 10px;
+        }
+
+        #game-container {
+            background: white;
+            width: 100%;
+            max-width: 450px;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+
+        .hidden { display: none; }
+
+        h1 { color: #88b0ca; font-size: 1.8em; margin-bottom: 20px; }
+
+        .btn {
+            background-color: var(--primary);
+            color: #444;
+            border: none;
+            padding: 15px 20px;
+            margin: 10px 0;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1em;
+            width: 100%;
+            transition: transform 0.2s, background-color 0.2s;
+            box-shadow: 0 4px 0 #95c8e6;
+        }
+
+        .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #95c8e6; }
+
+        .option-btn { background-color: #f0f0f0; box-shadow: 0 4px 0 #ccc; }
+
+        .progress-container {
+            width: 100%;
+            background-color: #eee;
+            border-radius: 10px;
+            height: 12px;
+            margin: 20px 0;
+        }
+
+        #progress-bar {
+            height: 100%;
+            background-color: var(--accent);
+            width: 0%;
+            border-radius: 10px;
+            transition: width 0.3s;
+        }
+
+        .feedback {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+
+        .msg-correct { background-color: var(--correct); color: white; }
+        .msg-incorrect { background-color: var(--incorrect); color: white; }
+
+        .sentence { font-size: 1.2em; margin-bottom: 25px; line-height: 1.5; }
+        .blank { font-weight: bold; color: #3498db; border-bottom: 2px solid #3498db; padding: 0 5px; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="start-screen">
+        <h1>Les Parts de la Casa</h1>
+        <p>Posa a prova el teu vocabulari!</p>
+        <button class="btn" onclick="startGame()">Comença el joc</button>
+    </div>
+
+    <div id="quiz-screen" class="hidden">
+        <div class="progress-container"><div id="progress-bar"></div></div>
+        <p id="question-number" style="font-size: 0.9em; color: #999;"></p>
+        <div class="sentence" id="sentence-text"></div>
+        <div id="options-container"></div>
+        <div id="feedback-area" class="feedback hidden"></div>
+        <button id="next-btn" class="btn hidden" style="background-color: var(--accent); box-shadow: 0 4px 0 #b3e0c3;" onclick="nextQuestion()">Següent pregunta</button>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <h1>Joc acabat!</h1>
+        <p id="final-score" style="font-size: 1.4em;"></p>
+        <button class="btn" onclick="resetGame()">Tornar a jugar</button>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        { s: "Per dormir, necessito un capçal i un bon <span class='blank'>____</span>.", a: "llit", o: ["llit", "plat", "vàter"] },
+        { s: "A la cuina, posem el menjar a la <span class='blank'>____</span> perquè estigui fred.", a: "nevera", o: ["nevera", "calatxera", "taula"] },
+        { s: "Al bany em miro al <span class='blank'>____</span> per pentinar-me.", a: "mirall", o: ["sofà", "mirall", "forn"] },
+        { s: "Per netejar els plats bruts faig servir el <span class='blank'>____</span>.", a: "rentaplats", o: ["llit", "rentaplats", "despertador"] },
+        { s: "A l'habitació guardo la roba dins de l' <span class='blank'>____</span>.", a: "armari", o: ["armari", "fogons", "mirall"] },
+        { s: "Menjo la sopa amb la <span class='blank'>____</span>.", a: "cullera", o: ["cullera", "forquilla", "ganivet"] },
+        { s: "Al menjador, ens seiem tots al <span class='blank'>____</span> a mirar la tele.", a: "sofà", o: ["lavabo", "sofà", "test"] },
+        { s: "Al lavabo, després de rentar-me les mans, faig servir la <span class='blank'>____</span>.", a: "tovallola", o: ["tovallola", "manta", "cassola"] },
+        { s: "A la terrassa tenim <span class='blank'>____</span> amb flors molt boniques.", a: "tests", o: ["plats", "tests", "coixins"] },
+        { s: "Per tallar la carn necessito el <span class='blank'>____</span>.", a: "ganivet", o: ["paper", "ganivet", "got"] }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+
+    function startGame() {
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        currentIdx = 0;
+        score = 0;
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const q = quizData[currentIdx];
+        document.getElementById('question-number').innerText = `Pregunta ${currentIdx + 1} de 10`;
+        document.getElementById('sentence-text').innerHTML = q.s;
+        document.getElementById('feedback-area').classList.add('hidden');
+        document.getElementById('next-btn').classList.add('hidden');
+        
+        const optionsDiv = document.getElementById('options-container');
+        optionsDiv.innerHTML = '';
+        
+        q.o.sort(() => Math.random() - 0.5).forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'btn option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(opt, q.a);
+            optionsDiv.appendChild(btn);
+        });
+
+        document.getElementById('progress-bar').style.width = (currentIdx / 10) * 100 + "%";
+    }
+
+    function checkAnswer(selected, correct) {
+        const feedback = document.getElementById('feedback-area');
+        feedback.classList.remove('hidden');
+        
+        const allOptions = document.querySelectorAll('.option-btn');
+        allOptions.forEach(b => b.disabled = true);
+
+        if (selected === correct) {
+            feedback.innerText = "Molt bé!";
+            feedback.className = "feedback msg-correct";
+            score++;
+        } else {
+            feedback.innerText = "No ho has encertat";
+            feedback.className = "feedback msg-incorrect";
+        }
+        
+        document.getElementById('next-btn').classList.remove('hidden');
+    }
+
+    function nextQuestion() {
+        currentIdx++;
+        if (currentIdx < quizData.length) {
+            showQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function showResults() {
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        document.getElementById('final-score').innerText = `Has encertat ${score} de 10 preguntes.`;
+    }
+
+    function resetGame() {
+        startGame();
+    }
+</script>
+
+</body>
+</html>
